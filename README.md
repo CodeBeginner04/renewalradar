@@ -1,102 +1,242 @@
 # RenewalRadar
 
-Never miss a cancel-by date. Claude does the thinking; this app stores, tracks and lets people edit.
-**There is no AI model, AI API or AI key in this app.**
+**Never miss a contract renewal or cancellation deadline.**
 
-## How it works
+RenewalRadar is a contract renewal management platform that helps teams track vendors, manage contracts, monitor renewal dates, and avoid unwanted automatic renewals.
 
+Claude acts as the AI interface through the Model Context Protocol (MCP), while RenewalRadar handles data storage, business logic, tracking, and editing.
+
+**Important:** RenewalRadar does not contain its own AI model or make AI API calls. Claude connects externally through MCP.
+
+## 1. How It Works
+
+```text
+                 Claude
+                    |
+               MCP over HTTPS
+                    |
+              /mcp/<token>
+                    |
+                    v
+Browser ------> Service Layer
+                    |
+              PostgreSQL
+                    |
+              RenewalRadar
+               Dashboard
 ```
-You -> Claude -> (MCP over HTTPS) -> /mcp/<token> --+
-                                                     +--> service.ts --> PostgreSQL
-You -> Browser -> React dashboard -> /api ----------+
-```
 
-MCP is the plug between Claude and an app: the app publishes a list of named actions ("tools") with
-the inputs each needs, and Claude calls them. Claude and the dashboard go through the same business logic.
+Both Claude and the React dashboard use the same backend business logic.
 
-| File | What it does |
+MCP exposes named tools that Claude can invoke to interact with contracts and vendors.
+
+## 2. Key Features
+
+- Contract and vendor management.
+- Automatic cancellation deadline calculation.
+- Renewal date and notice-period tracking.
+- Contract urgency monitoring.
+- Contract status updates and editing.
+- Historical event tracking.
+- CSV data export.
+- Calendar feed export.
+- Claude integration through MCP.
+- Workspace-level data isolation.
+
+## 3. Project Architecture
+
+| File / Directory | Responsibility |
 |---|---|
-| `server/db.ts` | Tables and constraints (created automatically at startup) |
-| `server/schemas.ts` | Input validation shared by MCP and dashboard |
-| `server/service.ts` | Business logic: cancel-by date, urgency, history |
-| `server/mcp.ts` | The 8 MCP tools |
-| `server/api.ts`, `auth.ts` | Dashboard API and login |
-| `server/export.ts` | CSV and calendar feed |
-| `web/src/` | React + Tailwind dashboard |
-| `tests/e2e.test.ts` | Real MCP client against a running server |
+| `server/db.ts` | Database tables and constraints |
+| `server/schemas.ts` | Shared input validation |
+| `server/service.ts` | Core business logic |
+| `server/mcp.ts` | Eight MCP tools |
+| `server/api.ts` | Dashboard API |
+| `server/auth.ts` | Authentication |
+| `server/export.ts` | CSV and calendar exports |
+| `web/src/` | React + Tailwind frontend |
+| `tests/e2e.test.ts` | End-to-end MCP tests |
 
-**Data model:** a workspace has many vendors; a vendor has many contracts; a contract has many history events.
-`cancel_by` is computed by the database as `renewal_date - notice_period_days`.
+### Data Model
 
-## Run locally (Node 22+)
+- A workspace contains multiple vendors.
+- A vendor can have multiple contracts.
+- A contract can have multiple historical events.
+
+The cancellation deadline is calculated automatically:
+
+`cancel_by = renewal_date - notice_period_days`
+
+## 4. Technology Stack
+
+- **Frontend:** React, Tailwind CSS
+- **Backend:** Node.js, TypeScript
+- **Database:** PostgreSQL
+- **AI Integration:** Model Context Protocol (MCP), Claude
+- **Deployment:** Render
+- **Database Hosting:** Supabase
+
+## 5. Run Locally
+
+**Prerequisites:**
+- Node.js 22 or later
+- npm
+- PostgreSQL or a Supabase database
+
+Clone the repository:
+
+```bash
+git clone https://github.com/CodeBeginner04/renewalradar.git
+cd renewalradar
+```
+
+Install dependencies:
 
 ```bash
 npm ci
-cp .env.example .env      # fill in DATABASE_URL, SESSION_SECRET, DEMO_PASSWORD
-npm run build
-npm start                 # http://localhost:3000
-npm test                  # in a second terminal, with the server running
 ```
 
-No local PostgreSQL? Use your Supabase connection string in `.env`.
+Create your environment file:
 
-## Deploy
+```bash
+cp .env.example .env
+```
 
-1. **Supabase:** create a project (pick a region near India). Click **Connect** and copy the **Session pooler**
-   connection string. Put your database password into it.
-2. **GitHub:** create an empty repository called `renewalradar`, then in this folder:
-   ```bash
-   git init -b main
-   git add .
-   git status            # .env must NOT be listed
-   git commit -m "RenewalRadar MVP"
-   git remote add origin https://github.com/<your-username>/renewalradar.git
-   git push -u origin main
-   ```
-3. **Render:** New > Blueprint > choose the repository. Enter `DATABASE_URL` and a `DEMO_PASSWORD`
-   (12+ characters). Deploy. Pick a Singapore region if offered, to keep it close to the database.
-4. Open `https://<your-app>.onrender.com/health`. It should show `{"ok":true}`.
-5. Test the live deployment: `BASE_URL=https://<your-app>.onrender.com npm test`
-   (this creates two throwaway workspaces; your demo account is not touched).
+Configure the following environment variables in `.env`:
 
-## Connect to Claude
+```env
+DATABASE_URL=your_database_connection_string
+SESSION_SECRET=your_32_character_or_longer_secret
+DEMO_PASSWORD=your_secure_demo_password
+```
 
-1. Sign in to the live app and open **Connect Claude**. Copy the MCP server URL.
-2. In Claude: **Customize > Connectors**, add a custom connector, paste the URL. No OAuth details needed.
-3. In a new chat, make sure the connector is on, and try:
-   - "Create a contract for AWS. The annual value is INR 240000. It renews on 31 March 2027. Notice period 30 days. Assign it to the finance team."
-   - "Which contracts need a decision in the next 90 days?"
-   - "Change the AWS contract status to under review."
+Build and start the application:
 
-The free Claude plan allows one custom connector.
+```bash
+npm run build
+npm start
+```
 
-## Common errors
+Open:
 
-| Symptom | Fix |
+`http://localhost:3000`
+
+Run tests in a separate terminal while the server is running:
+
+```bash
+npm test
+```
+
+## 6. Deployment
+
+### Step 1: Database Setup
+
+1. Create a project on Supabase.
+2. Open the Connect section.
+3. Copy the Session Pooler connection string.
+4. Configure your database credentials securely.
+
+### Step 2: Deploy on Render
+
+1. Connect your GitHub account to Render.
+2. Select New → Blueprint.
+3. Choose the RenewalRadar repository.
+4. Configure the required environment variables:
+   - `DATABASE_URL`
+   - `SESSION_SECRET`
+   - `DEMO_PASSWORD`
+5. Deploy the application.
+
+### Step 3: Verify Deployment
+
+Open:
+
+`https://<your-app>.onrender.com/health`
+
+Expected response:
+
+```json
+{
+  "ok": true
+}
+```
+
+Run the end-to-end tests against the deployed application:
+
+```bash
+BASE_URL=https://<your-app>.onrender.com npm test
+```
+
+## 7. Connect Claude Through MCP
+
+1. Sign in to the deployed RenewalRadar application.
+2. Open the **Connect Claude** section.
+3. Copy the generated MCP server URL.
+4. Open Claude.
+5. Navigate to Customize → Connectors.
+6. Add a custom connector and provide the MCP URL.
+7. Enable the connector in a new conversation.
+
+### Example Prompts
+
+**Create a contract**
+
+"Create a contract for AWS. The annual value is INR 240000. It renews on 31 March 2027. Notice period 30 days. Assign it to the finance team."
+
+**Track upcoming renewals**
+
+"Which contracts need a decision in the next 90 days?"
+
+**Update contract status**
+
+"Change the AWS contract status to under review."
+
+Claude can use the available MCP tools to perform these operations.
+
+## 8. Common Issues
+
+| Issue | Possible Solution |
 |---|---|
-| `ENETUNREACH` or timeout connecting to Supabase from Render | Use the Session pooler string, not the direct one |
-| `password authentication failed` | Re-type the password; URL-encode characters like `@` or `#` |
-| `SESSION_SECRET must be at least 32 characters` | Set it in Render > Environment |
-| Login works locally but not with `NODE_ENV=production` on http | Production cookies need HTTPS. Leave `NODE_ENV` unset locally |
-| Claude cannot connect | The URL must be public HTTPS and include the full token. Check `/health` first |
-| Claude shows old tools | Remove the connector and add it again |
+| Supabase connection timeout | Use the Session Pooler connection string |
+| Password authentication failed | Verify credentials and URL-encode special characters |
+| Invalid SESSION_SECRET | Use a secret containing at least 32 characters |
+| Login issues in production | Ensure HTTPS is configured |
+| Claude cannot connect | Verify the public HTTPS MCP URL and authentication token |
+| Claude displays outdated tools | Remove and reconnect the custom connector |
 
-## Final checklist on the live app
+## 9. Deployment Checklist
 
-- [ ] `npm test` passes against the live URL
-- [ ] `/health` opens in a private browser window
-- [ ] Claude lists 8 tools
-- [ ] The three prompts above work and appear in the dashboard
-- [ ] An edit in the dashboard is returned correctly when you ask Claude again
-- [ ] Data is still there after a Render restart
-- [ ] Demo login works in a private window
-- [ ] Calendar feed URL downloads an `.ics` file
+- [ ] Application builds successfully.
+- [ ] Database connection works.
+- [ ] Health endpoint returns `{"ok":true}`.
+- [ ] Login works in a private browser window.
+- [ ] Claude successfully discovers all eight MCP tools.
+- [ ] Contract creation works through Claude.
+- [ ] Contract updates appear in the dashboard.
+- [ ] CSV export works.
+- [ ] Calendar feed downloads successfully.
+- [ ] Data persists after application restarts.
+- [ ] End-to-end tests pass against the deployed application.
 
-## Security: what this demo does and does not do
+## 10. Security Considerations
 
-Does: scrypt password hashing, signed HttpOnly cookies, per-workspace isolation, input validation,
-parameterised queries, row level security on tables, rate-limited sign-in, archive instead of delete.
+### Implemented
 
-Does not (yet): OAuth for MCP (the secret URL is the key, so treat it like a password), team accounts and
-roles, password reset, database TLS certificate verification unless `DATABASE_CA` is set, email reminders.
-Do not put real confidential contracts in the shared demo account.
+- Scrypt-based password hashing.
+- Signed HttpOnly session cookies.
+- Workspace-level data isolation.
+- Input validation.
+- Parameterized database queries.
+- Row-level security on database tables.
+- Rate-limited authentication.
+- Archive instead of permanent deletion.
+
+### Current Limitations
+
+- MCP authentication uses a secret URL rather than OAuth.
+- Team accounts and role-based access are not yet implemented.
+- Password reset functionality is not available.
+- Database TLS certificate verification requires additional configuration.
+- Email reminders are not currently supported.
+
+**Security Note:** Treat MCP connection URLs as passwords. Never expose database credentials, session secrets, or confidential contract information in public repositories.
