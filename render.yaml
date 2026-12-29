@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: renewalradar
+    runtime: node
+    plan: starter # paid: stays awake. Use "free" only if you accept a ~1 minute cold start.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DEMO_USERNAME
+        value: demo@renewalradar.app
+      - key: DEMO_PASSWORD
+        sync: false
