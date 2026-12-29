@@ -11,13 +11,29 @@ const { toIcs } = await import('./export.js');
 const { handleMcp } = await import('./mcp.js');
 const svc = await import('./service.js');
 
-const { DEMO_USERNAME, DEMO_PASSWORD } = process.env;
+const app = express();
+
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+
+app.use((_req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer'
+  });
+  next();
+});
+
+app.use(express.json({ limit: '100kb' }));
 
 let initialization: Promise<void> | undefined;
 
 async function initialize() {
   if (!initialization) {
     initialization = (async () => {
+      const { DEMO_USERNAME, DEMO_PASSWORD } = process.env;
+
       if (DEMO_USERNAME && DEMO_PASSWORD) {
         const found = await pool.query(
           'SELECT 1 FROM workspaces WHERE username=$1',
@@ -43,23 +59,8 @@ async function initialize() {
   await initialization;
 }
 
-const app = express();
-
-app.set('trust proxy', 1);
-app.disable('x-powered-by');
-
-app.use((_req, res, next) => {
-  res.set({
-    'X-Content-Type-Options': 'nosniff',
-    'X-Frame-Options': 'DENY',
-    'Referrer-Policy': 'no-referrer'
-  });
-  next();
-});
-
-app.use(express.json({ limit: '100kb' }));
-
 app.get('/health', async (_req, res) => {
+  await initialize();
   await pool.query('SELECT 1');
   res.json({ ok: true });
 });
