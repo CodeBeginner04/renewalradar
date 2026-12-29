@@ -1,46 +1,39 @@
 
 import 'dotenv/config';
+import path from 'node:path';
+import { existsSync } from 'node:fs';
 
 const express = (await import('express')).default;
 const { z } = await import('zod');
 const { api } = await import('./api.js');
-const { pool } = await import('./db.js');
+const { migrate, pool } = await import('./db.js');
 const { createWorkspace } = await import('./auth.js');
 const { seedDemo } = await import('./demo.js');
 const { toIcs } = await import('./export.js');
 const { handleMcp } = await import('./mcp.js');
 const svc = await import('./service.js');
 
+// Run database migrations for local development.
+await migrate();
+
+// Create demo workspace if credentials are configured.
 const { DEMO_USERNAME, DEMO_PASSWORD } = process.env;
 
-let initialization: Promise<void> | undefined;
+if (DEMO_USERNAME && DEMO_PASSWORD) {
+  const found = await pool.query(
+    'SELECT 1 FROM workspaces WHERE username=$1',
+    [DEMO_USERNAME.toLowerCase()]
+  );
 
-async function initialize() {
-  if (!initialization) {
-    initialization = (async () => {
-      if (DEMO_USERNAME && DEMO_PASSWORD) {
-        const found = await pool.query(
-          'SELECT 1 FROM workspaces WHERE username=$1',
-          [DEMO_USERNAME.toLowerCase()]
-        );
-
-        if (!found.rowCount) {
-          await seedDemo(
-            await createWorkspace(
-              'Demo Company',
-              DEMO_USERNAME,
-              DEMO_PASSWORD
-            )
-          );
-        }
-      }
-    })().catch((error) => {
-      initialization = undefined;
-      throw error;
-    });
+  if (!found.rowCount) {
+    await seedDemo(
+      await createWorkspace(
+        'Demo Company',
+        DEMO_USERNAME,
+        DEMO_PASSWORD
+      )
+    );
   }
-
-  await initialization;
 }
 
 const app = express();
@@ -65,8 +58,6 @@ app.get('/health', async (_req, res) => {
 });
 
 app.all('/mcp/:token', async (req, res) => {
-  await initialize();
-
   const { rows } = await pool.query(
     'SELECT id FROM workspaces WHERE mcp_token=$1',
     [req.params.token]
@@ -80,8 +71,6 @@ app.all('/mcp/:token', async (req, res) => {
 });
 
 app.get('/calendar/:token.ics', async (req, res) => {
-  await initialize();
-
   const { rows } = await pool.query(
     'SELECT id, name FROM workspaces WHERE calendar_token=$1',
     [req.params.token]
@@ -94,17 +83,26 @@ app.get('/calendar/:token.ics', async (req, res) => {
   );
 });
 
-app.use('/api', async (req, res, next) => {
-  try {
-    await initialize();
-    api(req, res, next);
-  } catch (error) {
-    next(error);
-  }
-});
+app.use('/api', api);
+
+// Serve frontend during local development.
+const web = path.resolve(import.meta.dirname, '../dist/web');
+
+if (existsSync(web)) {
+  app.use(express.static(web));
+}
 
 app.use((req, res) => {
-  res.status(404).json({ error: 'Not found' });
+  if (
+    req.method !== 'GET' ||
+    req.path.startsWith('/.well-known') ||
+    req.path === '/register' ||
+    !existsSync(web)
+  ) {
+    return void res.status(404).json({ error: 'Not found' });
+  }
+
+  res.sendFile(path.join(web, 'index.html'));
 });
 
 app.use((err: any, _req: any, res: any, _next: any) => {
@@ -128,4 +126,8 @@ app.use((err: any, _req: any, res: any, _next: any) => {
   res.status(500).json({ error: 'Something went wrong.' });
 });
 
-export default app;
+const port = Number(process.env.PORT) || 3000;
+
+app.listen(port, () => {
+  console.log(`RenewalRadar running on http://localhost:${port}`);
+});
