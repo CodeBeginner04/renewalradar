@@ -1,14 +1,16 @@
+
 {
   "name": "renewalradar",
   "version": "1.0.0",
-  "description": "",
+  "description": "RenewalRadar - Contract and Vendor Renewal Management Platform",
   "scripts": {
     "test": "tsx --test tests/e2e.test.ts",
     "dev": "tsx watch server/index.ts",
     "dev:web": "vite",
     "build": "vite build",
     "start": "tsx server/index.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "migrate": "tsx server/migrate.ts"
   },
   "keywords": [],
   "author": "",
