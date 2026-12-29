@@ -1,19 +1,24 @@
 
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
   "buildCommand": "npm run build",
   "outputDirectory": "dist/web",
   "rewrites": [
     {
-      "source": "/api/(.*)",
+      "source": "/api",
       "destination": "/api"
     },
     {
-      "source": "/mcp/(.*)",
+      "source": "/api/:path*",
       "destination": "/api"
     },
     {
-      "source": "/calendar/(.*)",
+      "source": "/mcp/:path*",
+      "destination": "/api"
+    },
+    {
+      "source": "/calendar/:path*",
       "destination": "/api"
     },
     {
@@ -21,7 +26,7 @@
       "destination": "/api"
     },
     {
-      "source": "/(.*)",
+      "source": "/:path*",
       "destination": "/index.html"
     }
   ]
