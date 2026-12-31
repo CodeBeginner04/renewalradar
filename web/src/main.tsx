@@ -5,6 +5,14 @@ import { api, Empty } from './lib';
 import { Calendar, Connect, ContractDetail, Contracts, Overview, Vendors } from './pages';
 import './styles.css';
 
+// Replace these placeholder phrases with your own (add or remove lines as needed).
+const LOGIN_PHRASES = [
+  'Sulochana',
+  'I want to meet you',
+  'Decide the time and location, and let me know',
+  'You know who this is',
+];
+
 function SignIn({ onDone }: { onDone: () => void }) {
   const [signup, setSignup] = useState(false);
   const [error, setError] = useState('');
@@ -17,13 +25,20 @@ function SignIn({ onDone }: { onDone: () => void }) {
     } catch (err: any) { setError(err.message); }
   }
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="flex flex-col justify-center bg-indigo-950 p-10 text-white lg:p-16">
-        <p className="font-semibold text-indigo-300">RenewalRadar</p>
-        <h1 className="mt-4 max-w-md text-4xl font-semibold leading-tight">Your contracts shouldn’t renew just because your team forgot.</h1>
-        <p className="mt-4 max-w-md text-indigo-200">Tell Claude about a contract. RenewalRadar tracks the last day you can still cancel.</p>
+    <div className="grid min-h-screen bg-white lg:grid-cols-[1fr_24rem]">
+      <div className="flex flex-col justify-center bg-white px-8 py-12 sm:px-12 lg:px-16 lg:py-16">
+        <div className="space-y-2 sm:space-y-3">
+          {LOGIN_PHRASES.map((phrase, i) => (
+            <p
+              key={i}
+              className="text-[clamp(2.5rem,6.5vw,6.25rem)] font-semibold leading-[1.05] tracking-tight text-slate-900"
+            >
+              {phrase}
+            </p>
+          ))}
+        </div>
       </div>
-      <div className="flex items-center justify-center p-8">
+      <div className="flex items-center justify-center bg-white p-8 lg:border-l lg:border-slate-100">
         <form onSubmit={submit} className="w-full max-w-sm space-y-4">
           <h2 className="text-xl font-semibold">{signup ? 'Create your workspace' : 'Sign in'}</h2>
           {signup && <label className="label">Company name<input className="input" name="name" required minLength={2} /></label>}
